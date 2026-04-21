@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Research Automation Pipeline</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#050a18;font-family:'Inter',sans-serif;color:#fff;min-height:100vh}
+  .canvas{width:100%;max-width:1100px;margin:0 auto;padding:40px 24px 60px}
+
+  /* HEADER */
+  .header{text-align:center;margin-bottom:40px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(99,102,241,.22),rgba(168,85,247,.22));border:1px solid rgba(168,85,247,.4);border-radius:100px;padding:6px 20px;font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#c4b5fd;margin-bottom:16px}
+  .header h1{font-size:clamp(24px,4vw,38px);font-weight:900;background:linear-gradient(135deg,#fff 0%,#a78bfa 50%,#60a5fa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.2;margin-bottom:12px}
+  .header p{font-size:13.5px;color:#94a3b8;max-width:580px;margin:0 auto;line-height:1.6}
+
+  /* INPUT ROW */
+  .section-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#64748b;text-align:center;margin-bottom:14px}
+  .input-row{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+  .pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 16px;font-size:12px;font-weight:500;color:#cbd5e1}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  /* ARROW */
+  .arr{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+  .arr .ln{width:2px;height:24px;background:linear-gradient(to bottom,rgba(139,92,246,.7),rgba(96,165,250,.4))}
+  .arr .hd{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid rgba(139,92,246,.7)}
+
+  /* TECH STRIP */
+  .tech-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+  .chip{background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3);border-radius:6px;padding:5px 12px;font-size:10.5px;font-weight:600;color:#818cf8}
+
+  /* PIPELINE SPINE */
+  .pipeline{position:relative;padding:0}
+  .pipeline::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,#8b5cf6 0%,#3b82f6 35%,#10b981 65%,#f59e0b 83%,#ef4444 100%);transform:translateX(-50%);z-index:0}
+
+  /* AGENT ROW */
+  .row{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;min-height:130px;position:relative;z-index:1;margin-bottom:4px}
+  .row.flip .card{order:2}.row.flip .mid{order:1}.row.flip .info{order:0}
+
+  .card{border-radius:14px;padding:15px 17px;border:1px solid;transition:transform .2s,box-shadow .2s;cursor:default}
+  .card:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  .anum{font-size:9.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.75;margin-bottom:5px}
+  .aname{font-size:14px;font-weight:800;margin-bottom:8px;line-height:1.2}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .tag{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:.2px}
+  .adesc{font-size:10px;color:#94a3b8;line-height:1.55}
+
+  .mid{display:flex;justify-content:center;align-items:center}
+  .node{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid;position:relative;z-index:2;box-shadow:0 0 18px rgba(0,0,0,.5)}
+
+  .info{padding:0 6px}
+  .io{border-radius:9px;padding:10px 13px;margin-bottom:6px;border-left:3px solid}
+  .io.in{border-color:#3b82f6;background:rgba(59,130,246,.06)}
+  .io.out{border-color:#10b981;background:rgba(16,185,129,.06)}
+  .iol{font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}
+  .io.in .iol{color:#60a5fa}.io.out .iol{color:#34d399}
+  .io ul{list-style:none;font-size:9.5px;color:#94a3b8;line-height:1.75}
+  .io ul li::before{content:'→ ';color:#475569}
+
+  /* CHECKPOINT */
+  .cp{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(245,158,11,.07),rgba(239,68,68,.07));border:1px solid rgba(245,158,11,.35);border-radius:10px;padding:11px 20px;margin:8px 0;position:relative;z-index:2}
+  .cp-icon{font-size:18px;flex-shrink:0}
+  .cp-text{font-size:11px;font-weight:700;color:#fbbf24;line-height:1.3}
+  .cp-sub{font-size:9.5px;font-weight:400;color:#94a3b8;margin-top:3px}
+
+  /* COLOR THEMES */
+  /* purple */
+  .p .card{background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.35)}
+  .p .anum,.p .node{color:#a78bfa}.p .aname{color:#ddd6fe}
+  .p .tag{background:rgba(139,92,246,.2);color:#c4b5fd}
+  .p .node{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.6)}
+  /* blue */
+  .b .card{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.35)}
+  .b .anum,.b .node{color:#60a5fa}.b .aname{color:#bfdbfe}
+  .b .tag{background:rgba(59,130,246,.2);color:#93c5fd}
+  .b .node{background:rgba(59,130,246,.18);border-color:rgba(59,130,246,.6)}
+  /* green */
+  .g .card{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.35)}
+  .g .anum,.g .node{color:#34d399}.g .aname{color:#a7f3d0}
+  .g .tag{background:rgba(16,185,129,.2);color:#6ee7b7}
+  .g .node{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.6)}
+  /* amber */
+  .a .card{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.35)}
+  .a .anum,.a .node{color:#fbbf24}.a .aname{color:#fde68a}
+  .a .tag{background:rgba(245,158,11,.2);color:#fcd34d}
+  .a .node{background:rgba(245,158,11,.18);border-color:rgba(245,158,11,.6)}
+  /* red */
+  .r .card{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.35)}
+  .r .anum,.r .node{color:#f87171}.r .aname{color:#fecaca}
+  .r .tag{background:rgba(239,68,68,.2);color:#fca5a5}
+  .r .node{background:rgba(239,68,68,.18);border-color:rgba(239,68,68,.6)}
+
+  /* OUTPUT */
+  .out-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-top:14px}
+  .out-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:16px;text-align:center;transition:all .2s}
+  .out-card:hover{background:rgba(255,255,255,.07);transform:translateY(-2px)}
+  .out-card .ic{font-size:24px;margin-bottom:8px}
+  .out-card .lb{font-size:11.5px;font-weight:700;color:#e2e8f0;margin-bottom:4px}
+  .out-card .sl{font-size:9.5px;color:#64748b;line-height:1.45}
+
+  /* LEGEND */
+  .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin-top:32px;padding-top:22px;border-top:1px solid rgba(255,255,255,.06)}
+  .li{display:flex;align-items:center;gap:8px;font-size:10.5px;color:#94a3b8}
+  .ld{width:12px;height:12px;border-radius:3px}
+
+  @media(max-width:680px){
+    .pipeline::before{left:22px}
+    .row{grid-template-columns:44px 1fr;grid-template-rows:auto auto;gap:8px;min-height:unset;margin-bottom:18px}
+    .row .card,.row.flip .card{order:1;grid-column:2;grid-row:1}
+    .row .mid,.row.flip .mid{order:0;grid-column:1;grid-row:1/3;align-self:start;padding-top:12px}
+    .row .info,.row.flip .info{order:2;grid-column:2;grid-row:2}
+    .cp{margin-left:54px}
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <div class="header">
+    <div class="badge">🤖 Multi-Agent Orchestration</div>
+    <h1>AI Research Automation Pipeline</h1>
+    <p>From raw domain keywords to a published, peer-reviewed journal paper — 13 specialized AI agents fully orchestrated end-to-end</p>
+  </div>
+
+  <div class="section-label">📥 You Provide — System Input</div>
+  <div class="input-row">
+    <div class="pill"><span class="dot" style="background:#8b5cf6"></span>Domain Keywords</div>
+    <div class="pill"><span class="dot" style="background:#3b82f6"></span>Prior Work / Notes</div>
+    <div class="pill"><span class="dot" style="background:#10b981"></span>Target Journal</div>
+    <div class="pill"><span class="dot" style="background:#f59e0b"></span>Compute Budget</div>
+    <div class="pill"><span class="dot" style="background:#ef4444"></span>Time Constraint</div>
+  </div>
+
+  <div class="arr"><div class="ln"></div><div class="hd"></div></div>
+
+  <div class="tech-strip">
+    <div class="chip">LangGraph</div><div class="chip">CrewAI</div><div class="chip">Claude API</div>
+    <div class="chip">LlamaIndex</div><div class="chip">Weaviate</div><div class="chip">MLflow</div>
+    <div class="chip">PyTorch</div><div class="chip">Optuna</div><div class="chip">W&amp;B</div>
+    <div class="chip">PostgreSQL</div><div class="chip">Redis</div><div class="chip">Playwright</div>
+    <div class="chip">GROBID</div><div class="chip">Docker</div><div class="chip">MinIO</div>
+  </div>
+
+  <div class="arr"><div class="ln"></div><div class="hd"></div></div>
+  <div class="section-label" style="margin-bottom:22px">⚙️ 13-Agent Pipeline</div>
+
+  <div class="pipeline">
+
+    <!-- A1 -->
+    <div class="row p">
+      <div class="card">
+        <div class="anum">Agent 01 · Literature Discovery</div>
+        <div class="aname">Domain Scout</div>
+        <div class="tags"><span class="tag">Semantic Scholar</span><span class="tag">Arxiv API</span><span class="tag">GROBID</span><span class="tag">Weaviate</span><span class="tag">Neo4j</span></div>
+        <div class="adesc">Queries 3 academic APIs in parallel. Downloads 400+ papers, runs GROBID ML extraction on every PDF, embeds all text into vector store, builds citation graph in Neo4j with technique overlap scoring.</div>
+      </div>
+      <div class="mid"><div class="node">🔍</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Domain keywords</li><li>Year range (e.g. 2015–2024)</li><li>Your prior notes</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>412-paper structured DB</li><li>Citation graph (Neo4j)</li><li>Embedding index (Weaviate)</li><li>Technique frequency map CSV</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A2 -->
+    <div class="row flip p">
+      <div class="card">
+        <div class="anum">Agent 02 · Ideation</div>
+        <div class="aname">Novelty Detector</div>
+        <div class="tags"><span class="tag">RAG Queries</span><span class="tag">Gap Analysis</span><span class="tag">Contradiction Detection</span><span class="tag">Claude Opus</span></div>
+        <div class="adesc">Fires semantic gap queries across entire corpus. Finds technique combinations that nobody has tried. Detects contradictions between papers. Scores each novelty hypothesis: novelty × feasibility × impact.</div>
+      </div>
+      <div class="mid"><div class="node">💡</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Paper database + embeddings</li><li>Your preliminary idea</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Top 10 novelty hypotheses</li><li>Gap analysis report</li><li>Contradiction clusters JSON</li><li>Evidence CSV per hypothesis</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cp"><span class="cp-icon">🛑</span><div><div class="cp-text">Human Checkpoint 1 — Novelty Approval</div><div class="cp-sub">You confirm or reject the novelty hypothesis. Pipeline pauses here — no code written until you approve.</div></div></div>
+
+    <!-- A3 -->
+    <div class="row b">
+      <div class="card">
+        <div class="anum">Agent 03 · Scoping</div>
+        <div class="aname">Title & Scope Agent</div>
+        <div class="tags"><span class="tag">Multi-LLM Parallel</span><span class="tag">CrossRef API</span><span class="tag">Keyword Scoring</span></div>
+        <div class="adesc">Generates 15+ title candidates in parallel across LLMs. Scores each on keyword density, journal SEO fit, uniqueness against existing papers. Produces structured abstract skeleton and explicit scope boundaries.</div>
+      </div>
+      <div class="mid"><div class="node">📝</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Confirmed hypothesis</li><li>Target journal preferences</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Final approved title</li><li>3 abstract drafts</li><li>Scope boundary document</li><li>Journal shortlist (ranked)</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cp"><span class="cp-icon">🛑</span><div><div class="cp-text">Human Checkpoint 2 — Scope Approval</div><div class="cp-sub">Approve title and scope boundaries before literature review is finalized. Changing scope after this costs significant compute.</div></div></div>
+
+    <!-- A4 -->
+    <div class="row flip b">
+      <div class="card">
+        <div class="anum">Agent 04 · Data</div>
+        <div class="aname">Dataset Curator</div>
+        <div class="tags"><span class="tag">PhishTank</span><span class="tag">ISCX-2016</span><span class="tag">UCI</span><span class="tag">OpenPhish</span><span class="tag">Unpaywall</span></div>
+        <div class="adesc">Identifies and downloads all benchmark datasets. Validates class balance and data quality. Extracts baseline model metrics from literature into unified comparison table. Generates 55-feature extraction pipeline across 4 streams.</div>
+      </div>
+      <div class="mid"><div class="node">📊</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Scope document</li><li>Novelty hypothesis details</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>5 datasets downloaded & cleaned</li><li>Baseline comparison seed CSV</li><li>Feature extraction pipeline .py</li><li>Data statistics report</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A5 -->
+    <div class="row b">
+      <div class="card">
+        <div class="anum">Agent 05 · Design</div>
+        <div class="aname">Architecture Designer</div>
+        <div class="tags"><span class="tag">PyTorch Code Gen</span><span class="tag">AutoGen</span><span class="tag">E2B Sandbox</span><span class="tag">Bifurcation Tree</span></div>
+        <div class="adesc">Proposes hybrid model variants (15+). Generates full bifurcation tree from base → advanced. Writes complete PyTorch code per variant. Self-corrects via AutoGen code loop. Validates all code runs before handoff.</div>
+      </div>
+      <div class="mid"><div class="node">🏗️</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Novelty hypothesis</li><li>Baseline model list</li><li>Dataset characteristics</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>15+ model variant codes</li><li>Full bifurcation tree doc</li><li>Component reasoning per choice</li><li>Validated experiment configs</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cp"><span class="cp-icon">🛑</span><div><div class="cp-text">Human Checkpoint 3 — Architecture Approval</div><div class="cp-sub">Review bifurcation tree and model designs. Approve before GPU compute budget is spent on training.</div></div></div>
+
+    <!-- A6 -->
+    <div class="row flip g">
+      <div class="card">
+        <div class="anum">Agent 06 · Experiments</div>
+        <div class="aname">Experiment Runner</div>
+        <div class="tags"><span class="tag">MLflow</span><span class="tag">Optuna HPO</span><span class="tag">Docker Parallel</span><span class="tag">Stratified 5-Fold CV</span></div>
+        <div class="adesc">Runs 750+ experiment trials across all variants. Bayesian HPO via Optuna (100 trials per model). Stratified k-fold cross-validation. Logs every metric, every hyperparameter, every checkpoint automatically. Auto-retries failed runs.</div>
+      </div>
+      <div class="mid"><div class="node">⚗️</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>All model variant code</li><li>Datasets (all splits)</li><li>Hyperparameter search space</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>750 MLflow runs logged</li><li>Per-fold metrics CSVs</li><li>Best model checkpoints (.pt)</li><li>W&amp;B comparison dashboard</li><li>SHAP values for best model</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A7 -->
+    <div class="row g">
+      <div class="card">
+        <div class="anum">Agent 07 · Analysis</div>
+        <div class="aname">Results Analyst</div>
+        <div class="tags"><span class="tag">Paired t-test</span><span class="tag">Wilcoxon</span><span class="tag">SHAP</span><span class="tag">Matplotlib</span><span class="tag">LaTeX Tables</span></div>
+        <div class="adesc">Merges your results with all literature baselines. Runs statistical significance tests. Generates ablation study. Creates all publication-quality figures. Writes full reasoning for every comparison: why this wins, why that loses, evidence-backed.</div>
+      </div>
+      <div class="mid"><div class="node">📈</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>All 750 experiment CSVs</li><li>Baseline comparison table</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Master comparison table (CSV+LaTeX)</li><li>Ablation study table</li><li>Statistical significance report</li><li>8 publication figures (300dpi)</li><li>Full reasoning narrative doc</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cp"><span class="cp-icon">🛑</span><div><div class="cp-text">Human Checkpoint 4 — Results Approval</div><div class="cp-sub">Review all result tables and figures. Approve narrative framing. Writing only starts after this gate.</div></div></div>
+
+    <!-- A8 -->
+    <div class="row flip a">
+      <div class="card">
+        <div class="anum">Agent 08 · Writing</div>
+        <div class="aname">Paper Writer</div>
+        <div class="tags"><span class="tag">Claude Opus</span><span class="tag">Writer–Critic Loop</span><span class="tag">RAG Citations</span><span class="tag">python-docx</span><span class="tag">LaTeX</span></div>
+        <div class="adesc">Writes each section with a dedicated sub-agent. Runs writer → critic → rewriter loop per section. Injects citations from RAG database. Checks passive voice ratio, citation density, technical consistency. Generates DOCX + LaTeX simultaneously.</div>
+      </div>
+      <div class="mid"><div class="node">✍️</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>All Agents 1–7 outputs</li><li>Journal template + guidelines</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Full paper ~8,500 words</li><li>DOCX + LaTeX + Markdown</li><li>BibTeX references (60 papers)</li><li>Section critique revision log</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A9 -->
+    <div class="row a">
+      <div class="card">
+        <div class="anum">Agent 09 · Integrity</div>
+        <div class="aname">Plagiarism & Citation Checker</div>
+        <div class="tags"><span class="tag">Semantic Similarity</span><span class="tag">Citation Accuracy RAG</span><span class="tag">Originality Audit</span></div>
+        <div class="adesc">Semantic similarity scan against 400+ paper corpus (not string matching). Verifies every citation actually supports its claim. Checks all figures are original. Flags any passage above 40% semantic overlap with rewrite suggestions.</div>
+      </div>
+      <div class="mid"><div class="node">🔒</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Full paper draft v1</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Integrity report (pass/flag)</li><li>Flagged passages + rewrites</li><li>Citation accuracy score</li><li>Clean final draft v2</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A10 -->
+    <div class="row flip a">
+      <div class="card">
+        <div class="anum">Agent 10 · Formatting</div>
+        <div class="aname">Journal Formatter</div>
+        <div class="tags"><span class="tag">Playwright Scraping</span><span class="tag">Pandoc</span><span class="tag">Jinja2 LaTeX</span><span class="tag">Compliance Check</span></div>
+        <div class="adesc">Scrapes author guidelines from journal website. Checks every requirement: word count, figure format, abstract limit, reference style, section structure. Reformats manuscript to exact template. Generates cover letter and highlights.</div>
+      </div>
+      <div class="mid"><div class="node">📐</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Clean paper draft v2</li><li>Target journal shortlist</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Journal-formatted manuscript</li><li>Compliance checklist per journal</li><li>Cover letter draft</li><li>Graphical abstract description</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A11 -->
+    <div class="row a">
+      <div class="card">
+        <div class="anum">Agent 11 · Review</div>
+        <div class="aname">Pre-Submission Reviewer</div>
+        <div class="tags"><span class="tag">3 Simulated Reviewers</span><span class="tag">Claude Opus</span><span class="tag">Rejection Prediction</span><span class="tag">Grammar Pass</span></div>
+        <div class="adesc">Simulates 3 independent expert peer reviews from different angles (methods, comparisons, writing). Identifies likely rejection reasons based on journal patterns. Generates preemptive revision checklist. Final grammar and style polish.</div>
+      </div>
+      <div class="mid"><div class="node">🧑‍⚖️</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Formatted manuscript</li><li>Journal guidelines</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>3 full simulated peer reviews</li><li>Pre-submission revision checklist</li><li>Final polished manuscript v3</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cp"><span class="cp-icon">🛑</span><div><div class="cp-text">Human Checkpoint 5 — Final Approval Before Submission</div><div class="cp-sub">Your last read. You control the submit decision. Pipeline waits for explicit approval.</div></div></div>
+
+    <!-- A12 -->
+    <div class="row flip r">
+      <div class="card">
+        <div class="anum">Agent 12 · Submission</div>
+        <div class="aname">Submission Bot</div>
+        <div class="tags"><span class="tag">Playwright Automation</span><span class="tag">ScholarOne</span><span class="tag">Editorial Manager</span><span class="tag">Status Tracker</span></div>
+        <div class="adesc">Automates journal submission form filling via Playwright browser. Uploads all files in correct order. Stores confirmation and manuscript ID. Checks status weekly. On "Revisions Required," routes reviewer comments back to Agent 8 for targeted response.</div>
+      </div>
+      <div class="mid"><div class="node">🚀</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>Final manuscript package</li><li>Journal submission portal URL</li><li>Author credentials</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Submission confirmation</li><li>Manuscript ID + date</li><li>Weekly status tracking record</li><li>Revision routing (if needed)</li></ul></div>
+      </div>
+    </div>
+
+    <!-- A13 -->
+    <div class="row r">
+      <div class="card">
+        <div class="anum">Agent 13 · Archive</div>
+        <div class="aname">Knowledge Archiver</div>
+        <div class="tags"><span class="tag">Neo4j Update</span><span class="tag">DVC</span><span class="tag">MinIO</span><span class="tag">Full Audit Trail</span></div>
+        <div class="adesc">Updates citation knowledge graph with your paper's position. Exports timestamped audit trail of every decision made by every agent. Packages all deliverables into versioned ZIP. Generates reproduce.sh for single-command full reproduction.</div>
+      </div>
+      <div class="mid"><div class="node">🗄️</div></div>
+      <div class="info">
+        <div class="io in"><div class="iol">Input</div><ul><li>All 12 agent outputs</li></ul></div>
+        <div class="io out"><div class="iol">Output</div><ul><li>Versioned project archive ZIP</li><li>Full timestamped audit trail</li><li>reproduce.sh script</li><li>Knowledge graph updated</li></ul></div>
+      </div>
+    </div>
+
+  </div><!-- /pipeline -->
+
+  <div class="arr" style="margin-top:16px"><div class="ln"></div><div class="hd"></div></div>
+
+  <!-- OUTPUTS -->
+  <div class="section-label" style="margin-top:16px">📤 Final System Outputs</div>
+  <div class="out-grid">
+    <div class="out-card"><div class="ic">📄</div><div class="lb">Published Paper</div><div class="sl">DOCX · LaTeX · PDF — journal ready</div></div>
+    <div class="out-card"><div class="ic">📊</div><div class="lb">All Result Tables</div><div class="sl">CSV + LaTeX · every comparison · ablation</div></div>
+    <div class="out-card"><div class="ic">🤖</div><div class="lb">Trained Models</div><div class="sl">All checkpoints versioned with DVC</div></div>
+    <div class="out-card"><div class="ic">🖼️</div><div class="lb">Publication Figures</div><div class="sl">ROC · confusion matrix · ablation · SHAP</div></div>
+    <div class="out-card"><div class="ic">📚</div><div class="lb">Literature Database</div><div class="sl">400+ papers embedded and graph-linked</div></div>
+    <div class="out-card"><div class="ic">🧾</div><div class="lb">Full Audit Trail</div><div class="sl">Every decision · every reasoning · timestamped</div></div>
+    <div class="out-card"><div class="ic">🗂️</div><div class="lb">Reproducible Archive</div><div class="sl">One command reproduces entire pipeline</div></div>
+    <div class="out-card"><div class="ic">🌐</div><div class="lb">Knowledge Graph</div><div class="sl">Your paper placed in global citation network</div></div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="li"><div class="ld" style="background:#8b5cf6"></div>Discovery Phase (1–2)</div>
+    <div class="li"><div class="ld" style="background:#3b82f6"></div>Design Phase (3–5)</div>
+    <div class="li"><div class="ld" style="background:#10b981"></div>Experiment Phase (6–7)</div>
+    <div class="li"><div class="ld" style="background:#f59e0b"></div>Writing Phase (8–11)</div>
+    <div class="li"><div class="ld" style="background:#ef4444"></div>Publishing Phase (12–13)</div>
+    <div class="li"><div class="ld" style="background:#fbbf24;border-radius:50%"></div>Human Checkpoint (×5)</div>
+  </div>
+
+</div>
+</body>
+</html>
